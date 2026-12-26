@@ -1,74 +1,80 @@
-# Release handoff and exact publication steps
+# Release handoff and publication record
 
-## What exists locally
+## Published repository
 
-- Git repository prepared with source, tests, docs, workflows and tag `v0.1.0-preview.1`.
-- Signed preview APK in `dist/`:
-  - `GYResus-0.1.0-preview.1-universal-release.apk` — 6,310,693 bytes; SHA-256
-    `ae88fc8a9d5cedcf15042f623c30bf384a28bb74c77cacc291344e6575b51da0`.
-  - development-only debug APK + SHA-256 file, `SHA256SUMS.txt`.
-- Release signing keystore **outside git** at `release-keystore/gyresus-release.jks` with
-  `release-keystore/signing.properties` (ACL restricted to current Windows user, directory
-  gitignored). Certificate SHA-256:
+- **Public repository:** https://github.com/gytech2026/GYResus
+- **Authorised account:** `@gytech2026` (GYTech)
+- **Created:** 2026-12-26, public, default branch `main`
+- **Preview tag:** `v0.1.0-preview.1`
+- **Preview release:** https://github.com/gytech2026/GYResus/releases/tag/v0.1.0-preview.1
+- The release is marked **pre-release** and is a training/documentation preview only. Clinical
+  status remains `UNREVIEWED_DRAFT`; real guidance remains locked.
+
+## Signing and secret custody
+
+- Release signing keystore is **outside git** at `release-keystore/gyresus-release.jks`; local
+  `release-keystore/signing.properties` is ACL-restricted to the current Windows user and excluded
+  from git. No password/private key appears in source, docs, git history, CI logs or public assets.
+- RSA 4096-bit, PKCS12, alias `gyresus-release`, valid to 2054-05-13. Certificate SHA-256:
   `38:68:FC:2D:F8:2D:41:D9:2A:93:C1:E9:01:28:9A:15:B1:BB:34:89:A2:1D:82:FC:80:10:71:6B:8D:66:7B:11`.
-- **No GitHub repository or release was created/pushed** because the environment had no
-  authenticated GitHub credentials (`GET /user` = 401, no `gh` login, no credential helper/token,
-  no existing GYResus repository found via public search). This is a hard external blocker; do not
-  treat the repository URL as live until the steps below succeed.
-- About links (`BuildConfig.REPOSITORY_URL`, `RELEASE_URL`) are blank in the local preview build.
+- GitHub **environment `release` secrets** were configured through GitHub's API using the
+  environment public key and libsodium sealed-box encryption:
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`. Repository-level secrets remain empty. Secret values were never printed.
+- Back up the keystore/passwords offline with documented institutional custodians. Losing the key
+  prevents update-signing an installed app with the same identity.
+- The local ephemeral OAuth token from device authorization is stored under `.tooling/`
+  (gitignored, ACL-restricted) only to operate on this repository. Revoke the GitHub CLI app
+  authorization once release operations are finished if it is no longer needed:
+  https://github.com/settings/connections/applications/178c6fc778ccc68e1d6a
 
-## Authorised maintainer steps
+## Local rehearsal artifacts (not the published CI asset)
 
-1. **Back up the release key securely** (offline encrypted vault/HSM or password manager with
-   institutional custody). Keep both `.jks` and passwords out of git, issues, CI logs and chat.
-   Losing it prevents update-signing the installed app with the same identity.
-2. **Create the public repo** in the authorised GYTech GitHub account:
-   ```bash
-   gh auth login
-   gh repo create <owner>/GYResus --public --description "GYResus — offline-first resuscitation training and documentation preview (unreviewed, not for real guidance)"
-   git remote add origin https://github.com/<owner>/GYResus.git
-   git push -u origin main
-   git push origin v0.1.0-preview.1
-   ```
-   If the repo name is unavailable, stop and choose a name with the owner; do not overwrite an
-   unrelated repo/release. Enable branch protection, secret scanning, Dependabot alerts, private
-   vulnerability reporting and required CI checks.
-3. **GitHub environment/secrets** (repository Settings → Environments → `release` or Actions
-   secrets):
-   - `ANDROID_KEYSTORE_BASE64`: `[Convert]::ToBase64String([IO.File]::ReadAllBytes('release-keystore\gyresus-release.jks'))` stored as a secret;
-   - `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS=gyresus-release`, `ANDROID_KEY_PASSWORD` from
-     `signing.properties`. Restrict the `release` environment to authorized maintainers/tags.
-4. **Run the Release workflow** (`release.yml`) via GitHub Actions on tag `v0.1.0-preview.1` (or
-   manual dispatch). It builds with repository/release URL Gradle properties, verifies signature,
-   writes checksum and creates the release only if tag/release does not exist. It will refuse to
-   overwrite existing assets. If the tag was already pushed before secrets were configured, delete
-   only the remote tag with owner authorization and re-tag the same commit, or use a new version;
-   never overwrite an asset.
-5. **Verify public artifacts**: download the asset anonymously, compare SHA-256, run
-   `apksigner verify --print-certs`, install on a clean device, read release notes warnings. The
-   CI build includes About URLs and may have a different hash than the local standalone artifact;
-   publish the checksum of the actual uploaded asset. Replace local-artifact hash in README/release
-   notes only after verifying the CI asset.
-6. **Update README** `<authorized-account>` placeholders and About settings URL values only after
-   live verification. Mark “Publication status” as published with real URL/tag.
-7. **Do not promote to real use.** Keep “training/documentation preview” labelling and the
-   `UNREVIEWED_DRAFT`/real-guidance-locked state until [RELEASE_GATE.md](RELEASE_GATE.md) real-use
-   clinical/regulatory/engineering gates are genuinely satisfied.
+`dist/` is gitignored. After rebuilding with live About links:
 
-## GitHub Actions overview
+- `GYResus-0.1.0-preview.1-universal-release.apk` — 6,310,693 bytes; rehearsal SHA-256
+  `667a980036872f5e324fe8d2435df1e4564b0f5cba1af81fdf2a7b1711e82542`.
+- `GYResus-0.1.0-preview.1-development-debug.apk` — rehearsal SHA-256
+  `5d59c77fbc3a3eceac6d0b0471eae4ec8eb5148c9444b958eb155b3bd75d0eb9`.
+- `GYResus-0.1.0-preview.1-source.zip`, `GYResus-0.1.0-preview.1.bundle` and source checksums in
+  `dist/SOURCE_SHA256SUMS.txt`.
 
-- `.github/workflows/ci.yml` (push main/PR/manual): JDK 17, Android SDK 36/Build-Tools 36, wrapper
-  validation, unit tests for protocol/audio/data, `lintDebug`, `assembleDebug`; uploads debug +
-  reports as development-only artifacts.
-- `.github/workflows/release.yml` (tag `v*` or manual dispatch): decodes the four signing secrets;
-  refuses if keystore/signing file missing; runs unit tests/lint/`assembleRelease`; verifies
-  `apksigner` and checksum; creates a GitHub Release with signed universal APK, debug APK marked
-  development-only and release notes; never overwrites an existing release/tag/asset.
+CI builds the actual published APK on the GitHub runner; timestamps/environment can make its
+checksum differ from the local rehearsal. **The authoritative checksum is the `SHA256SUMS.txt` /
+`*.apk.sha256` attached to the GitHub Release.** Both local and CI builds were signed with the
+same external release key.
 
-## Local git / tag (final values are also in the final report)
+## Workflows
 
-Run `git status`, `git log -1 --format=%H` and `git tag --list` in the workspace for the exact
-delivered commit. The handoff report quotes the commit SHA and tag. `.gitignore` excludes
-`.tooling/`, `release-keystore/`, `dist/`, `local.properties`, `*.jks`, `*.keystore`,
-`keystore.properties`, `signing.properties`.
+- `.github/workflows/ci.yml` — push to `main`, pull requests and manual dispatch: JDK 17, Android
+  SDK 36/Build-Tools 36.0.0, wrapper validation, JVM unit tests for protocol/audio/data,
+  `lintDebug`, `assembleDebug`; uploads reports and development debug APK (not production).
+- `.github/workflows/release.yml` — tag `v*` or manual dispatch of an existing tag: validates
+  tag/commit, refuses to overwrite existing release/tag asset, decodes encrypted release
+  environment secrets, runs tests/lint, builds signed release + debug with live repository/release
+  links in About, verifies APK Signature Scheme v2, stages checksummed assets, uploads artifact,
+  and creates a GitHub prerelease from `docs/release-notes/<tag>.md`.
+- If a release already exists, the workflow exits with an error rather than overwrite it. Future
+  releases must use a new tag/version and increment `versionCode`.
+
+## After-publication verification
+
+1. Check the `Android CI` run on `main` and `Release preview APK` run for
+   `v0.1.0-preview.1` in GitHub Actions; inspect `signing-verification.txt` and `SHA256SUMS.txt`
+   attached to the release.
+2. Download the release APK anonymously, compute `sha256sum`, and run
+   `apksigner verify --verbose --print-certs`; confirm the certificate digest equals the value
+   above and compare the hash to the attached checksum.
+3. Install on a clean Android device/emulator and verify About shows the live repository and
+   release links; keep the training/documentation preview warnings.
+4. Do not promote to real use. Keep real guidance locked until [RELEASE_GATE.md](RELEASE_GATE.md)
+   real-use clinical/regulatory/engineering gates are genuinely satisfied.
+
+## Future release checklist
+
+- Update protocol content review/digest if clinical content changed; never fabricate approval.
+- Increment `versionName`/`versionCode`, update `CHANGELOG.md`, add
+  `docs/release-notes/<new-tag>.md`, run all tests/lint and rebuild; commit and create a new tag.
+- Push tag only with release secrets available; let workflow verify and create prerelease; never
+  overwrite a prior tag/asset. Review key custody and OAuth authorization periodically.
 

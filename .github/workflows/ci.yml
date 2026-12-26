@@ -57,7 +57,7 @@ jobs:
         run: >-
           ./gradlew --no-daemon :app:assembleDebug
           -Pgyresus.repositoryUrl=https://github.com/${{ github.repository }}
-          -Pgyresus.releaseUrl=https://github.com/${{ github.repository }}/releases/latest
+          -Pgyresus.releaseUrl=https://github.com/${{ github.repository }}/releases
 
       - name: Upload test and lint reports
         if: always()
@@ -80,4 +80,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: app/build/outputs/apk/debug/app-debug.apk
-

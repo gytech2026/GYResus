@@ -120,7 +120,7 @@ jobs:
         run: >-
           ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug
           -Pgyresus.repositoryUrl=https://github.com/${{ github.repository }}
-          -Pgyresus.releaseUrl=https://github.com/${{ github.repository }}/releases/latest
+          -Pgyresus.releaseUrl=https://github.com/${{ github.repository }}/releases/tag/${{ steps.tag.outputs.tag }}
 
       - name: Verify signature, stage artifacts and checksums
         shell: bash

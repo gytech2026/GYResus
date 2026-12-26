@@ -12,9 +12,9 @@ Version `0.1.0-preview.1` (versionCode 1)
 > Do not use the training prompts to guide real care. No clinical validation, regulatory clearance
 > or medical-device registration is claimed.
 >
-> **Publication status:** Source, tests and a signed preview APK were produced locally. The GitHub
-> repository/release was **not** published from this environment because no authenticated GitHub
-> account or GitHub Actions signing secrets were available. See [Publication status](#publication-status).
+> **Publication status:** Public repository **[gytech2026/GYResus](https://github.com/gytech2026/GYResus)**
+> with preview release **[v0.1.0-preview.1](https://github.com/gytech2026/GYResus/releases/tag/v0.1.0-preview.1)**.
+> Only the signed preview is published; it is **not** approved for real guidance or clinical use.
 
 ## What is implemented
 
@@ -92,19 +92,21 @@ The signed universal preview artifact is:
 
 `GYResus-0.1.0-preview.1-universal-release.apk`
 
-It is 6,310,693 bytes, signed with APK Signature Scheme v2 using a 4096-bit RSA release key
-generated for this preview and held outside the repository. Certificate SHA-256:
+It is signed with APK Signature Scheme v2 using a 4096-bit RSA release key generated for this
+preview and held outside the repository. Certificate SHA-256:
 
 `38:68:FC:2D:F8:2D:41:D9:2A:93:C1:E9:01:28:9A:15:B1:BB:34:89:A2:1D:82:FC:80:10:71:6B:8D:66:7B:11`
 
-Local SHA-256 of the APK:
+**Download from GitHub Releases:**
 
-`ae88fc8a9d5cedcf15042f623c30bf384a28bb74c77cacc291344e6575b51da0`
+- [Signed universal release APK](https://github.com/gytech2026/GYResus/releases/download/v0.1.0-preview.1/GYResus-0.1.0-preview.1-universal-release.apk)
+- [SHA256SUMS.txt](https://github.com/gytech2026/GYResus/releases/download/v0.1.0-preview.1/SHA256SUMS.txt)
+- [signing-verification.txt](https://github.com/gytech2026/GYResus/releases/download/v0.1.0-preview.1/signing-verification.txt)
+- [Release page and notes](https://github.com/gytech2026/GYResus/releases/tag/v0.1.0-preview.1)
 
-From this workspace, the artifact is at
-[dist/GYResus-0.1.0-preview.1-universal-release.apk](dist/GYResus-0.1.0-preview.1-universal-release.apk)
-with its `.sha256` file and [SHA256SUMS.txt](dist/SHA256SUMS.txt). The `dist/` directory is a local
-release staging area and is excluded from git; GitHub Releases is the intended long-term host.
+The authoritative APK SHA-256 is the value listed in the attached `SHA256SUMS.txt` and
+`*.apk.sha256` files. Always verify the checksum of the asset you actually download; local
+rehearsal builds are excluded from git and are not the published artifact.
 
 1. Transfer the APK to an Android 8.0+ device (minSdk 26, target/compile SDK 36).
 2. Verify the SHA-256 against the release notes/checksum before installing.
@@ -126,19 +128,12 @@ The **development-only debug APK** is `GYResus-0.1.0-preview.1-development-debug
 ID `com.gytech.gyresus.debug`). It is larger, debuggable and signed with the Android debug key. It
 must not be distributed as a production release.
 
-### Download links after GitHub publication
+### Links
 
-No public URL exists yet. Once an authorized maintainer publishes this repository and tag
-`v0.1.0-preview.1`, the expected links are:
-
-```text
-https://github.com/<authorized-account>/GYResus
-https://github.com/<authorized-account>/GYResus/releases/latest
-https://github.com/<authorized-account>/GYResus/releases/download/v0.1.0-preview.1/GYResus-0.1.0-preview.1-universal-release.apk
-```
-
-Replace `<authorized-account>` only after publication is genuinely authorised. The exact remaining
-steps are in [Publication status](#publication-status).
+- Repository: https://github.com/gytech2026/GYResus
+- Release: https://github.com/gytech2026/GYResus/releases/tag/v0.1.0-preview.1
+- All releases: https://github.com/gytech2026/GYResus/releases
+- Security reports: see [SECURITY.md](SECURITY.md) (use GitHub private vulnerability reporting).
 
 ## Clinical governance
 
@@ -217,25 +212,20 @@ committed. CI uses repository secrets instead. See [docs/BUILD.md](docs/BUILD.md
 
 ## Publication status
 
-**Not published to GitHub from this environment.** The public repository search returned no
-existing GYResus repository, the GitHub API reported unauthenticated (HTTP 401), and no `gh` login,
-GitHub token, or repository write credential was present. The release signing keystore and local
-signed APK were created on this machine outside git; no signing password, private key or patient
-data is in source or docs.
+**Published by the authorised account `@gytech2026` on 2026-12-26:**
 
-To publish without overwriting anything:
+- Public repository: https://github.com/gytech2026/GYResus
+- Preview release: https://github.com/gytech2026/GYResus/releases/tag/v0.1.0-preview.1
+- Release tag: `v0.1.0-preview.1` · default branch `main`
+- Release signing material is stored outside git and configured only as encrypted GitHub Actions
+  secrets. No signing password, private key or patient data is in source, docs or git history.
+- The release workflow refuses to overwrite an existing release/tag asset; future versions must
+  use new tags/assets. CI builds the APK with live repository/release links in About.
+- The release is marked **pre-release** and remains a **training/documentation preview**.
 
-1. As the authorised GYTech account owner, create an empty public repository `GYResus` (MIT/Apache
-   license metadata: Apache-2.0) and add the local commit/tag described in the release handoff.
-2. Push `main` and tag `v0.1.0-preview.1`.
-3. Add repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` from the existing external keystore. Never commit
-   them. Run the **Release** workflow, which refuses to overwrite an existing release/tag asset.
-4. Verify the workflow's `apksigner` output and SHA-256 against the local values above, then
-   update repository/release URLs in `README.md` and the About build properties.
-5. Before any real emergency distribution, complete the clinical review and Malaysian regulatory
-   assessment. Until then keep the release title and assets explicitly marked
-   **training/documentation preview**.
+Before any real emergency distribution, complete the clinical review and Malaysian regulatory
+assessment in [docs/RELEASE_GATE.md](docs/RELEASE_GATE.md). Publication to GitHub does not change
+the `UNREVIEWED_DRAFT` clinical status or unlock real-time guidance.
 
 Detailed handoff: [docs/RELEASE_HANDOFF.md](docs/RELEASE_HANDOFF.md).
 
@@ -252,12 +242,11 @@ Detailed handoff: [docs/RELEASE_HANDOFF.md](docs/RELEASE_HANDOFF.md).
   full TalkBack walkthrough and every large-font combination were not manually validated.
 - The draft Malay/Chinese UI translations and synthetic eSpeak NG voice prompts have not been
   independently linguistically or clinically reviewed.
-- The current build reports repository/release links as not configured; they will remain blank
-  until publication sets the Gradle properties/CI values.
+- Publisher/CI builds pass the live repository/release URLs as Gradle properties. A local
+  rehearsal build made without those properties intentionally shows “not configured” in About.
 
 ## License
 
 Original code and documentation: Apache License 2.0 — see [LICENSE](LICENSE).
 Third-party notices: [NOTICE](NOTICE) and [docs/AUDIO_ASSETS.md](docs/AUDIO_ASSETS.md).
 Clinical references are citations, not endorsements or copied algorithms.
-
