@@ -1,0 +1,46 @@
+GYResus
+Copyright 2026 GYTech | Digital Services Solutions
+
+This product includes software developed by third parties. The original GYResus source code and
+documentation are licensed under the Apache License, Version 2.0 (see LICENSE).
+
+AndroidX / Jetpack libraries (including Compose, Material 3, Room, DataStore, Lifecycle, Navigation,
+Activity, Core and AppCompat)
+    Copyright The Android Open Source Project
+    Licensed under the Apache License, Version 2.0.
+
+Kotlin, kotlinx.coroutines and kotlinx.serialization
+    Copyright JetBrains s.r.o. and contributors
+    Licensed under the Apache License, Version 2.0.
+
+Google Truth (tests only)
+    Copyright Google LLC
+    Licensed under the Apache License, Version 2.0.
+
+JUnit 4 (tests only)
+    Copyright JUnit contributors
+    Licensed under the Eclipse Public License 1.0.
+
+Robolectric (JVM tests only)
+    Copyright Robolectric contributors
+    Licensed under the MIT License.
+
+Android SDK tools and Android Gradle Plugin
+    Copyright The Android Open Source Project
+    Licensed under the Apache License, Version 2.0.
+
+eSpeak NG 1.52.0 (development-time speech synthesis only; the eSpeak binary is NOT bundled in the app)
+    Copyright eSpeak NG contributors
+    Licensed under the GNU General Public License, version 3 or later.
+    Used only by scripts/generate_voice_assets.py to render the synthetic voice prompt audio.
+    See docs/AUDIO_ASSETS.md for the generation method, notices and review requirements.
+
+espeakng-loader 0.2.4 (development-time Python package, not bundled)
+    Used to load the eSpeak NG shared library during asset generation.
+
+FFmpeg 9.1 (development-time tool, not bundled)
+    Used to encode generated WAV audio as Ogg Vorbis.
+
+The GYResus name, heart/pulse launcher artwork, low-level tone assets and original UI copy were
+created for this project. No American Heart Association logo, algorithm diagram, course slide or
+substantial guideline text is included. Guideline citations are references, not endorsements.

@@ -1,0 +1,25 @@
+# Gradle / Android
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+
+# Local tooling and signing material — never commit these
+.tooling/
+release-keystore/
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+__pycache__/
+*.pyc
+
+# Release scratch output (published APKs live in GitHub Releases, not git history)
+dist/

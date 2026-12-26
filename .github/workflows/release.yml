@@ -1,0 +1,182 @@
+name: Release preview APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing git tag to build and release (for example v0.1.0-preview.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Signed universal preview APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out full history and tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate tag
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "::error::Tag ${TAG} does not exist. Create a versioned tag first."
+            exit 1
+          fi
+          TAG_COMMIT="$(git rev-list -n 1 "refs/tags/${TAG}")"
+          if [ "${TAG_COMMIT}" != "${GITHUB_SHA}" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "::error::Tag ${TAG} points to ${TAG_COMMIT}, not the dispatched commit ${GITHUB_SHA}. Dispatch from the tagged commit."
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Release tag: ${TAG} at ${TAG_COMMIT}"
+
+      - name: Refuse to overwrite an existing release or tag asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "::error::Release ${TAG} already exists. Refusing to overwrite an existing release or asset."
+            exit 1
+          fi
+          echo "No existing release for ${TAG}; continuing."
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install compile SDK and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" >/dev/null
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Require signing secrets
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required secret ${name}. Configure the release environment secrets; do not commit signing material."
+              exit 1
+            fi
+          done
+          mkdir -p release-keystore
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > release-keystore/gyresus-release.jks
+          {
+            printf 'storeFile=release-keystore/gyresus-release.jks\n'
+            printf 'storePassword=%s\n' "${ANDROID_KEYSTORE_PASSWORD}"
+            printf 'keyAlias=%s\n' "${ANDROID_KEY_ALIAS}"
+            printf 'keyPassword=%s\n' "${ANDROID_KEY_PASSWORD}"
+          } > release-keystore/signing.properties
+          chmod 600 release-keystore/gyresus-release.jks release-keystore/signing.properties
+
+      - name: Run JVM tests and lint before packaging
+        run: >-
+          ./gradlew --no-daemon
+          :core:protocol:test
+          :core:audio:testDebugUnitTest
+          :core:data:testDebugUnitTest
+          :app:lintDebug
+
+      - name: Assemble signed release and development debug
+        run: >-
+          ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug
+          -Pgyresus.repositoryUrl=https://github.com/${{ github.repository }}
+          -Pgyresus.releaseUrl=https://github.com/${{ github.repository }}/releases/latest
+
+      - name: Verify signature, stage artifacts and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "${RELEASE_APK}"
+          test -f "${DEBUG_APK}"
+          "${APKSIGNER}" verify --verbose --print-certs "${RELEASE_APK}" | tee signing-verification.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" signing-verification.txt
+          VERSION="$("${ANDROID_HOME}/build-tools/36.0.0/aapt2" dump badging "${RELEASE_APK}" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
+          if [ -z "${VERSION}" ]; then echo "::error::Could not read versionName"; exit 1; fi
+          mkdir -p dist
+          cp "${RELEASE_APK}" "dist/GYResus-${VERSION}-universal-release.apk"
+          cp "${DEBUG_APK}" "dist/GYResus-${VERSION}-development-debug.apk"
+          (cd dist && sha256sum "GYResus-${VERSION}-universal-release.apk" > "GYResus-${VERSION}-universal-release.apk.sha256")
+          (cd dist && sha256sum "GYResus-${VERSION}-development-debug.apk" > "GYResus-${VERSION}-development-debug.apk.sha256")
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "Signing verification:"; cat signing-verification.txt
+          echo "Checksums:"; cat dist/SHA256SUMS.txt
+
+      - name: Upload staged release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyresus-preview-release
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            dist/*
+            signing-verification.txt
+
+      - name: Publish GitHub Release without overwriting assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          VERSION="${VERSION}"
+          NOTES="docs/release-notes/${TAG}.md"
+          if [ ! -f "${NOTES}" ]; then
+            echo "::error::Missing release notes ${NOTES}"
+            exit 1
+          fi
+          # --verify-tag fails rather than moving/creating a tag. gh refuses to clobber existing
+          # assets; the earlier existence check rejects an existing release before any upload.
+          gh release create "${TAG}" \
+            "dist/GYResus-${VERSION}-universal-release.apk#Signed universal preview APK — training/documentation only" \
+            "dist/GYResus-${VERSION}-universal-release.apk.sha256#SHA-256 — universal release APK" \
+            "dist/GYResus-${VERSION}-development-debug.apk#Development-only debug APK — not a production release" \
+            "dist/GYResus-${VERSION}-development-debug.apk.sha256#SHA-256 — debug APK" \
+            "dist/SHA256SUMS.txt#All SHA-256 checksums" \
+            "signing-verification.txt#apksigner certificate evidence" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "GYResus ${TAG} — Training & Documentation Preview" \
+            --notes-file "${NOTES}" \
+            --prerelease \
+            --verify-tag
