@@ -41,22 +41,22 @@
   authorization once release operations are finished if it is no longer needed:
   https://github.com/settings/connections/applications/178c6fc778ccc68e1d6a
 
-## Local rehearsal artifacts (not the published CI asset)
+## Local `dist/` handoff artifacts (mirror the published CI asset)
 
-`dist/` is gitignored. After rebuilding with live About links:
+`dist/` is gitignored. It now contains the **verified assets downloaded anonymously from the
+published GitHub Release** (not the earlier local rehearsal builds):
 
-- `GYResus-0.1.0-preview.1-universal-release.apk` — 6,310,693 bytes; rehearsal (not published) SHA-256
-  `667a980036872f5e324fe8d2435df1e4564b0f5cba1af81fdf2a7b1711e82542`.
-- `GYResus-0.1.0-preview.1-development-debug.apk` — rehearsal SHA-256
-  `5d59c77fbc3a3eceac6d0b0471eae4ec8eb5148c9444b958eb155b3bd75d0eb9`.
+- `GYResus-0.1.0-preview.1-universal-release.apk` — 6,310,693 bytes; SHA-256
+  `1a54ec238489925ce3ac3827f9491ec4d76bbb4e4d962e6b2f900be24a99ae5a`.
+- `GYResus-0.1.0-preview.1-development-debug.apk` — SHA-256
+  `651cc2bb2072c6e655ad395b9e6381a8b53038fbc83fc75f1681ae60c46b5877`.
+- `dist/SHA256SUMS.txt` and per-asset `.sha256` files match the Release attachments.
 - `GYResus-0.1.0-preview.1-source.zip`, `GYResus-0.1.0-preview.1.bundle` and source checksums in
-  `dist/SOURCE_SHA256SUMS.txt`.
+  `dist/SOURCE_SHA256SUMS.txt` are local handoff snapshots of `main` and the tag.
 
-CI built the actual published APK on the GitHub runner; its checksum
-`1a54ec238489925ce3ac3827f9491ec4d76bbb4e4d962e6b2f900be24a99ae5a` differs from the local
-rehearsal as expected. **The authoritative checksum is the `SHA256SUMS.txt` / `*.apk.sha256`
-attached to the GitHub Release.** Both local and CI builds were signed with the same external
-release key.
+Earlier local rehearsal builds were also signed with the same external release key but are not the
+published asset. **The authoritative checksum is the `SHA256SUMS.txt` / `*.apk.sha256` attached to
+the GitHub Release; the copies in `dist/` were checked against those values.**
 
 ## Workflows
 
