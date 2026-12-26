@@ -9,6 +9,19 @@
 - **Preview release:** https://github.com/gytech2026/GYResus/releases/tag/v0.1.0-preview.1
 - The release is marked **pre-release** and is a training/documentation preview only. Clinical
   status remains `UNREVIEWED_DRAFT`; real guidance remains locked.
+- **Published tag/build commit:** `56853f387fd27e32fad9e331ad320cee1439fa8d`.
+- **Successful GitHub Actions runs:** Android CI `51930786048`; Release preview APK `51930800829`.
+
+## Published artifact verification
+
+- Anonymous download of `GYResus-0.1.0-preview.1-universal-release.apk`: 6,310,693 bytes;
+  computed SHA-256 `1a54ec238489925ce3ac3827f9491ec4d76bbb4e4d962e6b2f900be24a99ae5a` exactly
+  matched the attached `SHA256SUMS.txt` and `.apk.sha256`.
+- Downloaded APK verified independently with `apksigner`: v2 true, one RSA-4096 signer, certificate
+  SHA-256 `3868fc2df82d41d92a93c1e901289a15b1bb3489a21d82fc8010716b8d667b11`.
+- Published APK DEX contains the live repository and tag release URLs used by the About screen.
+- Development-only debug APK SHA-256:
+  `651cc2bb2072c6e655ad395b9e6381a8b53038fbc83fc75f1681ae60c46b5877`.
 
 ## Signing and secret custody
 
@@ -32,17 +45,18 @@
 
 `dist/` is gitignored. After rebuilding with live About links:
 
-- `GYResus-0.1.0-preview.1-universal-release.apk` — 6,310,693 bytes; rehearsal SHA-256
+- `GYResus-0.1.0-preview.1-universal-release.apk` — 6,310,693 bytes; rehearsal (not published) SHA-256
   `667a980036872f5e324fe8d2435df1e4564b0f5cba1af81fdf2a7b1711e82542`.
 - `GYResus-0.1.0-preview.1-development-debug.apk` — rehearsal SHA-256
   `5d59c77fbc3a3eceac6d0b0471eae4ec8eb5148c9444b958eb155b3bd75d0eb9`.
 - `GYResus-0.1.0-preview.1-source.zip`, `GYResus-0.1.0-preview.1.bundle` and source checksums in
   `dist/SOURCE_SHA256SUMS.txt`.
 
-CI builds the actual published APK on the GitHub runner; timestamps/environment can make its
-checksum differ from the local rehearsal. **The authoritative checksum is the `SHA256SUMS.txt` /
-`*.apk.sha256` attached to the GitHub Release.** Both local and CI builds were signed with the
-same external release key.
+CI built the actual published APK on the GitHub runner; its checksum
+`1a54ec238489925ce3ac3827f9491ec4d76bbb4e4d962e6b2f900be24a99ae5a` differs from the local
+rehearsal as expected. **The authoritative checksum is the `SHA256SUMS.txt` / `*.apk.sha256`
+attached to the GitHub Release.** Both local and CI builds were signed with the same external
+release key.
 
 ## Workflows
 
@@ -56,6 +70,12 @@ same external release key.
   and creates a GitHub prerelease from `docs/release-notes/<tag>.md`.
 - If a release already exists, the workflow exits with an error rather than overwrite it. Future
   releases must use a new tag/version and increment `versionCode`.
+- Note: the first tagged run (`51930673805`) failed before building because the old
+  `android-actions/setup-android@v3` action called a removed `sdkmanager tools` package. No release
+  or asset had been created. Both workflows were fixed to locate the runner's `sdkmanager` and
+  install Platform 36/Build-Tools 36.0.0 directly; the tag was moved from the failed commit to
+  `56853f387fd27e32fad9e331ad320cee1439fa8d`, and the successful runs above followed. No existing
+  release asset was overwritten.
 
 ## After-publication verification
 
@@ -77,4 +97,3 @@ same external release key.
   `docs/release-notes/<new-tag>.md`, run all tests/lint and rebuild; commit and create a new tag.
 - Push tag only with release secrets available; let workflow verify and create prerelease; never
   overwrite a prior tag/asset. Review key custody and OAuth authorization periodically.
-

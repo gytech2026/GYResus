@@ -108,6 +108,16 @@ The authoritative APK SHA-256 is the value listed in the attached `SHA256SUMS.tx
 `*.apk.sha256` files. Always verify the checksum of the asset you actually download; local
 rehearsal builds are excluded from git and are not the published artifact.
 
+**Published CI-built release APK (verified by anonymous download on 2026-12-26):**
+
+- Size: **6,310,693 bytes**
+- SHA-256: **`1a54ec238489925ce3ac3827f9491ec4d76bbb4e4d962e6b2f900be24a99ae5a`**
+- Release workflow run: [51930800829 — success](https://github.com/gytech2026/GYResus/actions/runs/51930800829)
+- Android CI run: [51930786048 — success](https://github.com/gytech2026/GYResus/actions/runs/51930786048)
+- Downloaded APK verifies with `apksigner` (v2, one signer, same certificate SHA-256 above), and its
+  About URLs contain the live repository and this release tag.
+- Development-only debug APK SHA-256: `651cc2bb2072c6e655ad395b9e6381a8b53038fbc83fc75f1681ae60c46b5877`.
+
 1. Transfer the APK to an Android 8.0+ device (minSdk 26, target/compile SDK 36).
 2. Verify the SHA-256 against the release notes/checksum before installing.
 3. Allow installation from the file manager/browser used to open the APK, then install it.
@@ -217,6 +227,8 @@ committed. CI uses repository secrets instead. See [docs/BUILD.md](docs/BUILD.md
 - Public repository: https://github.com/gytech2026/GYResus
 - Preview release: https://github.com/gytech2026/GYResus/releases/tag/v0.1.0-preview.1
 - Release tag: `v0.1.0-preview.1` · default branch `main`
+- Tagged/build commit: `56853f387fd27e32fad9e331ad320cee1439fa8d` (subsequent docs-only commits may
+  advance `main`; the Release workflow built and verified this tagged commit)
 - Release signing material is stored outside git and configured only as encrypted GitHub Actions
   secrets. No signing password, private key or patient data is in source, docs or git history.
 - The release workflow refuses to overwrite an existing release/tag asset; future versions must

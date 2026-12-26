@@ -4,8 +4,8 @@
 
 | Gate | Decision | Evidence / reason |
 |---|---|---|
-| **Training/documentation preview** | **PASS for local preview artifact only** | Release APK builds, is v2-signed with external preview key, installs/launches offline, core tests + instrumentation tests pass, lint 0 errors. Label/help/docs clearly mark preview and limitations. |
-| **Public GitHub release** | **BLOCKED — not published** | Repository/release credentials absent. Workflow and handoff prepared; no URL/tag/publication claimed. |
+| **Training/documentation preview** | **PASS — published prerelease preview** | Release APK builds, is v2-signed with external preview key, installs/launches offline, core tests + instrumentation tests pass, lint 0 errors. Label/help/docs clearly mark preview and limitations. |
+| **Public GitHub preview** | **PASS — repository and release published and independently verified** | `gytech2026/GYResus`, tag `v0.1.0-preview.1`, Release workflow run 51930800829 success, CI run 51930786048 success. Anonymous download checksum matches `SHA256SUMS.txt`; apksigner certificate matches. Authoritative release APK SHA-256 `1a54ec238489925ce3ac3827f9491ec4d76bbb4e4d962e6b2f900be24a99ae5a`. |
 | **Real-time clinical guidance / real emergency use** | **FAIL / BLOCKED** | No clinically approved protocol or approval record; all real guidance disabled in production registry. |
 | **Regulatory clearance/registration** | **NOT OBTAINED** | No MDA Malaysia assessment or registration; no clinical validation claimed. |
 
@@ -83,4 +83,3 @@ device without completing the applicable gates below.
 
 **Only the release owner with documented clinical/regulatory sign-off may approve enabling real
 guidance. The current build does not.**
-
