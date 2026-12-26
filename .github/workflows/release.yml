@@ -74,11 +74,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install compile SDK and build tools
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" >/dev/null
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "${SDKMANAGER}" ]; then
+            SDKMANAGER="$(find "${ANDROID_HOME}/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          fi
+          echo "Using sdkmanager: ${SDKMANAGER}"
+          ( yes | "${SDKMANAGER}" --licenses >/dev/null 2>&1 ) || true
+          "${SDKMANAGER}" "platforms;android-36" "build-tools;36.0.0" >/dev/null
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
